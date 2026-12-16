@@ -1,0 +1,408 @@
+<script>
+  (function () {
+    'use strict';
+
+    const state = {
+      skills: [],
+      categories: [],
+      searchQuery: '',
+      selectedType: 'ALL',
+      selectedCategory: 'ALL',
+    };
+
+    const el = {
+      skillCountBadge: document.getElementById('skillCountBadge'),
+      applyButton: document.getElementById('applyButton'),
+      searchInput: document.getElementById('searchInput'),
+      clearSearchBtn: document.getElementById('clearSearchBtn'),
+      typeTabs: document.querySelectorAll('.type-tab'),
+      categoryChips: document.getElementById('categoryChips'),
+      loadingState: document.getElementById('loadingState'),
+      errorState: document.getElementById('errorState'),
+      errorMessage: document.getElementById('errorMessage'),
+      retryBtn: document.getElementById('retryBtn'),
+      emptyState: document.getElementById('emptyState'),
+      resetFilterBtn: document.getElementById('resetFilterBtn'),
+      skillsGrid: document.getElementById('skillsGrid'),
+      detailModal: document.getElementById('detailModal'),
+      modalBadges: document.getElementById('modalBadges'),
+      modalBody: document.getElementById('modalBody'),
+      modalCloseBtn: document.getElementById('modalCloseBtn'),
+      toast: document.getElementById('toast'),
+    };
+
+    let toastTimer = null;
+
+    function init() {
+      bindEvents();
+      loadPortalData();
+    }
+
+    function bindEvents() {
+      el.searchInput.addEventListener('input', function (e) {
+        state.searchQuery = e.target.value.trim();
+        el.clearSearchBtn.hidden = !state.searchQuery;
+        renderSkills();
+      });
+
+      el.clearSearchBtn.addEventListener('click', function () {
+        state.searchQuery = '';
+        el.searchInput.value = '';
+        el.clearSearchBtn.hidden = true;
+        el.searchInput.focus();
+        renderSkills();
+      });
+
+      el.typeTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          state.selectedType = tab.dataset.type;
+          el.typeTabs.forEach(function (t) {
+            const isActive = t.dataset.type === state.selectedType;
+            t.classList.toggle('active', isActive);
+            t.setAttribute('aria-selected', String(isActive));
+          });
+          renderSkills();
+        });
+      });
+
+      el.retryBtn.addEventListener('click', loadPortalData);
+      el.resetFilterBtn.addEventListener('click', resetFilters);
+
+      el.modalCloseBtn.addEventListener('click', closeModal);
+      el.detailModal.addEventListener('click', function (e) {
+        if (e.target === el.detailModal) {
+          closeModal();
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !el.detailModal.hidden) {
+          closeModal();
+        }
+      });
+    }
+
+    function loadPortalData() {
+      el.loadingState.hidden = false;
+      el.errorState.hidden = true;
+      el.emptyState.hidden = true;
+      el.skillsGrid.hidden = true;
+
+      google.script.run
+        .withSuccessHandler(function (data) {
+          el.loadingState.hidden = true;
+          state.skills = (data && data.skills) || [];
+
+          const metaCategories = (data && data.meta && data.meta.categories) || [];
+          const skillCategories = state.skills.map(function (s) {
+            return s.category;
+          });
+          state.categories = Array.from(
+            new Set(metaCategories.concat(skillCategories).filter(Boolean))
+          );
+
+          el.skillCountBadge.textContent = state.skills.length + '件公開中';
+          el.skillCountBadge.hidden = false;
+
+          if (data && data.meta && data.meta.formUrl) {
+            el.applyButton.href = data.meta.formUrl;
+            el.applyButton.hidden = false;
+          }
+
+          renderCategoryChips();
+          renderSkills();
+        })
+        .withFailureHandler(function (err) {
+          el.loadingState.hidden = true;
+          el.errorMessage.textContent =
+            'データの読み込みに失敗しました: ' + ((err && err.message) || err);
+          el.errorState.hidden = false;
+        })
+        .getPortalData();
+    }
+
+    function renderCategoryChips() {
+      const chips = ['ALL'].concat(state.categories);
+      el.categoryChips.innerHTML = '';
+
+      chips.forEach(function (cat) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip' + (state.selectedCategory === cat ? ' active' : '');
+        btn.textContent = cat === 'ALL' ? 'すべてのカテゴリ' : cat;
+        btn.addEventListener('click', function () {
+          state.selectedCategory = cat;
+          renderCategoryChips();
+          renderSkills();
+        });
+        el.categoryChips.appendChild(btn);
+      });
+    }
+
+    function getFilteredSkills() {
+      const q = state.searchQuery.toLowerCase();
+      return state.skills.filter(function (skill) {
+        if (state.selectedType !== 'ALL' && skill.skillType !== state.selectedType) {
+          return false;
+        }
+        if (
+          state.selectedCategory !== 'ALL' &&
+          skill.category !== state.selectedCategory
+        ) {
+          return false;
+        }
+        if (!q) {
+          return true;
+        }
+        const haystack = [
+          skill.skillName,
+          skill.category,
+          skill.skillType,
+          skill.purpose,
+          skill.prompt,
+          skill.notes,
+        ]
+          .join('\n')
+          .toLowerCase();
+        return haystack.indexOf(q) !== -1;
+      });
+    }
+
+    function renderSkills() {
+      const filtered = getFilteredSkills();
+      el.skillsGrid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        el.skillsGrid.hidden = true;
+        el.emptyState.hidden = false;
+        return;
+      }
+
+      el.emptyState.hidden = true;
+      el.skillsGrid.hidden = false;
+
+      filtered.forEach(function (skill) {
+        const isGeminiApp = skill.skillType === 'Geminiアプリ';
+        const card = document.createElement('article');
+        card.className = 'skill-card';
+
+        const badgeClass = isGeminiApp ? 'badge-app' : 'badge-chrome';
+        const primaryActionHtml =
+          isGeminiApp && skill.shareUrl
+            ? '<a class="btn btn-app btn-sm btn-primary-action" href="' +
+              escapeHtml(skill.shareUrl) +
+              '" target="_blank" rel="noopener noreferrer">スキルをインストール ↗</a>'
+            : '<button type="button" class="btn btn-chrome btn-sm btn-primary-action js-copy-btn">プロンプトをコピー</button>';
+
+        card.innerHTML =
+          '<div class="card-badges">' +
+          '<span class="badge ' +
+          badgeClass +
+          '">' +
+          escapeHtml(skill.skillType || 'その他') +
+          '</span>' +
+          '<span class="badge badge-category">' +
+          escapeHtml(skill.category) +
+          '</span>' +
+          '</div>' +
+          '<h2 class="card-title">' +
+          escapeHtml(skill.skillName) +
+          '</h2>' +
+          '<p class="card-purpose">' +
+          escapeHtml(skill.purpose) +
+          '</p>' +
+          '<div class="card-actions">' +
+          primaryActionHtml +
+          '<button type="button" class="btn btn-secondary btn-sm js-detail-btn">詳細</button>' +
+          '</div>';
+
+        const copyBtn = card.querySelector('.js-copy-btn');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', function () {
+            copyToClipboard(skill.prompt, 'プロンプトをコピーしました');
+          });
+        }
+
+        const detailBtn = card.querySelector('.js-detail-btn');
+        detailBtn.addEventListener('click', function () {
+          openModal(skill);
+        });
+
+        el.skillsGrid.appendChild(card);
+      });
+    }
+
+    function openModal(skill) {
+      const isGeminiApp = skill.skillType === 'Geminiアプリ';
+      const badgeClass = isGeminiApp ? 'badge-app' : 'badge-chrome';
+
+      el.modalBadges.innerHTML =
+        '<span class="badge ' +
+        badgeClass +
+        '">' +
+        escapeHtml(skill.skillType || 'その他') +
+        '</span>' +
+        '<span class="badge badge-category">' +
+        escapeHtml(skill.category) +
+        '</span>' +
+        (skill.updatedAt
+          ? '<span class="modal-date">更新日: ' + escapeHtml(skill.updatedAt) + '</span>'
+          : '');
+
+      let installCalloutHtml = '';
+      if (isGeminiApp && skill.shareUrl) {
+        installCalloutHtml =
+          '<div class="install-callout install-callout-app">' +
+          '<p class="install-callout-text"><strong>Geminiアプリに導入する:</strong> ボタンを押すとスキルのインストール画面が開きます。</p>' +
+          '<a class="btn btn-app btn-sm" href="' +
+          escapeHtml(skill.shareUrl) +
+          '" target="_blank" rel="noopener noreferrer">スキルをインストール ↗</a>' +
+          '</div>';
+      } else {
+        installCalloutHtml =
+          '<div class="install-callout install-callout-chrome">' +
+          '<p class="install-callout-text"><strong>Gemini in Chromeに導入する:</strong> プロンプトをコピーして、ブラウザのスキル設定に貼り付けて登録してください。</p>' +
+          '<button type="button" class="btn btn-chrome btn-sm js-modal-copy">プロンプトをコピー</button>' +
+          '</div>';
+      }
+
+      let bodyHtml =
+        '<h2 id="modalTitle" class="modal-title">' +
+        escapeHtml(skill.skillName) +
+        '</h2>' +
+        installCalloutHtml +
+        '<div class="detail-section">' +
+        '<div class="detail-section-header"><h3 class="detail-label">用途・解決したい課題</h3></div>' +
+        '<p class="detail-text">' +
+        escapeHtml(skill.purpose) +
+        '</p>' +
+        '</div>' +
+        '<div class="detail-section">' +
+        '<div class="detail-section-header">' +
+        '<h3 class="detail-label">プロンプト本文</h3>' +
+        '<button type="button" class="btn btn-secondary btn-sm js-modal-copy">コピー</button>' +
+        '</div>' +
+        '<pre class="code-block">' +
+        escapeHtml(skill.prompt) +
+        '</pre>' +
+        '</div>';
+
+      if (skill.outputImage) {
+        bodyHtml +=
+          '<div class="detail-section">' +
+          '<div class="detail-section-header"><h3 class="detail-label">出力イメージ</h3></div>' +
+          '<div class="output-block">' +
+          escapeHtml(skill.outputImage) +
+          '</div>' +
+          '</div>';
+      }
+
+      if (skill.referenceUrl) {
+        bodyHtml +=
+          '<div class="detail-section">' +
+          '<div class="detail-section-header"><h3 class="detail-label">参照資料のURL</h3></div>' +
+          '<a class="ref-link" href="' +
+          escapeHtml(skill.referenceUrl) +
+          '" target="_blank" rel="noopener noreferrer">' +
+          escapeHtml(skill.referenceUrl) +
+          ' ↗</a>' +
+          '</div>';
+      }
+
+      if (skill.notes) {
+        bodyHtml +=
+          '<div class="detail-section">' +
+          '<div class="detail-section-header"><h3 class="detail-label">備考</h3></div>' +
+          '<p class="detail-text">' +
+          escapeHtml(skill.notes) +
+          '</p>' +
+          '</div>';
+      }
+
+      el.modalBody.innerHTML = bodyHtml;
+
+      el.modalBody.querySelectorAll('.js-modal-copy').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          copyToClipboard(skill.prompt, 'プロンプトをコピーしました');
+        });
+      });
+
+      el.detailModal.hidden = false;
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      el.detailModal.hidden = true;
+      document.body.style.overflow = '';
+    }
+
+    function resetFilters() {
+      state.searchQuery = '';
+      state.selectedType = 'ALL';
+      state.selectedCategory = 'ALL';
+      el.searchInput.value = '';
+      el.clearSearchBtn.hidden = true;
+      el.typeTabs.forEach(function (t) {
+        const isAll = t.dataset.type === 'ALL';
+        t.classList.toggle('active', isAll);
+        t.setAttribute('aria-selected', String(isAll));
+      });
+      renderCategoryChips();
+      renderSkills();
+    }
+
+    function copyToClipboard(text, successMessage) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard
+          .writeText(text)
+          .then(function () {
+            showToast(successMessage);
+          })
+          .catch(function () {
+            fallbackCopy(text, successMessage);
+          });
+      } else {
+        fallbackCopy(text, successMessage);
+      }
+    }
+
+    function fallbackCopy(text, successMessage) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMessage);
+      } catch (e) {
+        showToast('コピーに失敗しました。手動で選択してコピーしてください。');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function showToast(message) {
+      el.toast.textContent = message;
+      el.toast.hidden = false;
+      if (toastTimer) {
+        clearTimeout(toastTimer);
+      }
+      toastTimer = setTimeout(function () {
+        el.toast.hidden = true;
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  })();
+</script>

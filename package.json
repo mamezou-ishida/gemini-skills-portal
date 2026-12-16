@@ -1,0 +1,18 @@
+{
+  "name": "gemini-skills-portal",
+  "version": "1.0.0",
+  "description": "Google WorkspaceでつくるGeminiスキル共有の仕組み（申請フォーム・公式スキル台帳・Google Chat通知・ポータルサイト）",
+  "private": true,
+  "scripts": {
+    "login": "clasp login",
+    "create": "clasp create --type sheets --title \"Gemini公式スキル台帳\" --rootDir src",
+    "push": "clasp push",
+    "open": "clasp open",
+    "deploy": "clasp deploy --description \"Gemini Skills Portal\"",
+    "logs": "clasp logs"
+  },
+  "devDependencies": {
+    "@google/clasp": "^2.4.2"
+  },
+  "license": "MIT"
+}

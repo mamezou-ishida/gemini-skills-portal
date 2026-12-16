@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <base target="_top" />
+    <meta charset="UTF-8" />
+    <title><?= portalTitle ?></title>
+    <?!= include('Styles'); ?>
+  </head>
+  <body>
+    <header class="header">
+      <div class="container header-inner">
+        <div class="header-brand">
+          <div class="brand-icon" aria-hidden="true">✦</div>
+          <div>
+            <h1 class="header-title"><?= portalTitle ?></h1>
+            <p class="header-subtitle"><?= portalSubtitle ?></p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span id="skillCountBadge" class="count-badge" hidden>0件公開中</span>
+          <a
+            id="applyButton"
+            class="btn btn-primary"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            hidden
+          >
+            ＋ 公式スキルを申請
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- 検索・フィルタバー -->
+      <section class="filter-panel" aria-label="スキル検索と絞り込み">
+        <div class="filter-top-row">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="キーワードで検索（スキル名・用途・プロンプト・備考）"
+              aria-label="キーワード検索"
+            />
+            <button
+              type="button"
+              id="clearSearchBtn"
+              class="search-clear-btn"
+              aria-label="検索条件をクリア"
+              hidden
+            >
+              ✕
+            </button>
+          </div>
+
+          <div class="type-tabs" role="tablist" aria-label="スキルの種類で絞り込み">
+            <button type="button" class="type-tab active" data-type="ALL" role="tab" aria-selected="true">
+              すべて
+            </button>
+            <button type="button" class="type-tab" data-type="Geminiアプリ" role="tab" aria-selected="false">
+              Geminiアプリ
+            </button>
+            <button type="button" class="type-tab" data-type="Gemini in Chrome" role="tab" aria-selected="false">
+              Gemini in Chrome
+            </button>
+          </div>
+        </div>
+
+        <div id="categoryChips" class="category-chips" aria-label="カテゴリで絞り込み">
+          <!-- JSで動的生成 -->
+        </div>
+      </section>
+
+      <!-- 状態表示（ローディング / エラー / 0件） -->
+      <div id="loadingState" class="state-box">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>公式スキルを読み込んでいます…</p>
+      </div>
+
+      <div id="errorState" class="state-box state-error" hidden>
+        <p id="errorMessage">データの読み込みに失敗しました。</p>
+        <button type="button" id="retryBtn" class="btn btn-secondary">再読み込み</button>
+      </div>
+
+      <div id="emptyState" class="state-box" hidden>
+        <p class="empty-title">該当するスキルが見つかりませんでした</p>
+        <p class="empty-desc">検索キーワードや絞り込み条件を変更してお試しください。</p>
+        <button type="button" id="resetFilterBtn" class="btn btn-secondary">絞り込みをリセット</button>
+      </div>
+
+      <!-- スキルカード一覧 -->
+      <section id="skillsGrid" class="skills-grid" aria-label="公式スキル一覧" hidden>
+        <!-- JSで動的生成 -->
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <p>スプレッドシート（公式スキル台帳）の公開設定と自動連携しています。</p>
+      </div>
+    </footer>
+
+    <!-- 詳細モーダル -->
+    <div
+      id="detailModal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="modalTitle"
+      hidden
+    >
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <div class="modal-badges" id="modalBadges"></div>
+          <button type="button" id="modalCloseBtn" class="modal-close" aria-label="閉じる">✕</button>
+        </div>
+        <div class="modal-body" id="modalBody">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <?!= include('Script'); ?>
+  </body>
+</html>
