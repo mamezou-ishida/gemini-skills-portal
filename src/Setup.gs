@@ -9,12 +9,13 @@ function onOpen() {
   try {
     const ui = SpreadsheetApp.getUi();
     ui.createMenu('Geminiスキル管理')
+      .addItem('0. 共有ドライブの格納先フォルダを設定（任意）', 'configureSharedDriveDialog')
       .addItem('1. 初期セットアップを実行', 'setup')
       .addItem('2. Google Chat Webhook URLを設定', 'configureChatWebhookDialog')
       .addItem('3. テスト通知を送信', 'sendTestNotification')
       .addSeparator()
       .addItem('サンプルデータを投入（デモ用）', 'seedSampleData')
-      .addItem('設定・フォームURLを確認', 'showConfigDialog')
+      .addItem('設定・URL一覧を確認', 'showConfigDialog')
       .addToUi();
   } catch (e) {
     // コンテナバインド外では何もしない
@@ -23,8 +24,9 @@ function onOpen() {
 
 /**
  * 初期セットアップを一括実行する。
+ * - Googleドライブ（共有ドライブ推奨）にスキルZIP用・参照資料用フォルダを自動作成
  * - スプレッドシートの取得（スタンドアロン時は自動作成）
- * - 公式スキル化申請フォームの自動作成とスプレッドシート連携
+ * - 公式スキル化申請フォームの自動作成とスプレッドシート連携（フォルダURLを案内文に自動反映）
  * - 台帳シートの整形（管理列追加・入力規則・条件付き書式）
  * - フォーム送信トリガー（onFormSubmit）の登録
  *
@@ -33,7 +35,10 @@ function onOpen() {
 function setup() {
   const props = PropertiesService.getScriptProperties();
 
-  // 1. スプレッドシートを取得または新規作成
+  // 1. 共有ドライブ（またはマイドライブ）にフォルダ一式を作成
+  const folders = setupDriveFolders_();
+
+  // 2. スプレッドシートを取得または新規作成
   let ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) {
     const existingSsId = props.getProperty(CONFIG.PROP_KEYS.SPREADSHEET_ID);
@@ -46,7 +51,7 @@ function setup() {
   }
   props.setProperty(CONFIG.PROP_KEYS.SPREADSHEET_ID, ss.getId());
 
-  // 2. 既存のフォーム連携があるか確認し、なければフォームを作成
+  // 3. 既存のフォーム連携があるか確認し、なければフォームを作成
   let form = null;
   let ledgerSheet = ss.getSheetByName(CONFIG.LEDGER_SHEET_NAME);
 
@@ -60,7 +65,7 @@ function setup() {
   }
 
   if (!form) {
-    form = createApplicationForm_(ss);
+    form = createApplicationForm_(ss, folders);
     props.setProperty(CONFIG.PROP_KEYS.FORM_ID, form.getId());
     props.setProperty(CONFIG.PROP_KEYS.FORM_URL, form.getPublishedUrl());
 
@@ -74,16 +79,16 @@ function setup() {
     }
   }
 
-  // 3. 台帳シートに管理用列・書式・入力規則・条件付き書式を設定
+  // 4. 台帳シートに管理用列・書式・入力規則・条件付き書式を設定
   configureLedgerSheet_(ledgerSheet);
 
-  // 4. 初期の空「シート1」が不要に残っていれば削除
+  // 5. 初期の空「シート1」が不要に残っていれば削除
   removeDefaultEmptySheet_(ss, ledgerSheet);
 
-  // 5. フォーム送信トリガーを登録
+  // 6. フォーム送信トリガーを登録
   ensureFormSubmitTrigger_(ss);
 
-  const summary = [
+  const summaryLines = [
     '初期セットアップが完了しました！',
     '',
     `■ スプレッドシート（公式スキル台帳）:\n${ss.getUrl()}`,
@@ -92,22 +97,139 @@ function setup() {
     '',
     `■ 申請フォーム（編集用URL）:\n${form.getEditUrl()}`,
     '',
-    '次のステップ:',
-    '1. 必要に応じて「Google Chat Webhook URLを設定」を実行',
-    '2. Apps Scriptエディタから「デプロイ > 新しいデプロイ > ウェブアプリ」でポータルを公開',
-  ].join('\n');
+    `■ 共有フォルダ（${folders.locationLabel}）:`,
+    `- ルート: ${folders.rootUrl}`,
+    `- スキルZIP用: ${folders.skillZipUrl}`,
+    `- 参照資料用: ${folders.referenceUrl}`,
+  ];
 
+  if (!folders.usedSharedDriveParent) {
+    summaryLines.push(
+      '',
+      '※ 格納先フォルダIDが未設定だったため、マイドライブ直下にフォルダを作成しました。',
+      '   共有ドライブ配下に作成したい場合は、メニュー「0. 共有ドライブの格納先フォルダを設定」から共有ドライブのURLまたはIDを設定してください。'
+    );
+  }
+
+  summaryLines.push(
+    '',
+    '次のステップ:',
+    '1. 必要に応じて「2. Google Chat Webhook URLを設定」を実行',
+    '2. Apps Scriptエディタから「デプロイ > 新しいデプロイ > ウェブアプリ」でポータルを公開'
+  );
+
+  const summary = summaryLines.join('\n');
   console.log(summary);
   showAlertIfAvailable_('セットアップ完了', summary);
+}
+
+/**
+ * スキルZIPや参照資料を格納するGoogleドライブフォルダ一式を作成する（重複作成防止つき）。
+ * 共有ドライブ（または親フォルダ）IDが設定されていればその配下に作成し、
+ * 未設定の場合はマイドライブ直下に作成する。
+ *
+ * @returns {{
+ *   rootUrl: string,
+ *   skillZipUrl: string,
+ *   referenceUrl: string,
+ *   usedSharedDriveParent: boolean,
+ *   locationLabel: string
+ * }}
+ */
+function setupDriveFolders_() {
+  const props = PropertiesService.getScriptProperties();
+  const parentId = getSharedDriveParentId_();
+
+  let parentFolder = null;
+  let usedSharedDriveParent = false;
+  let locationLabel = 'マイドライブ';
+
+  if (parentId) {
+    parentFolder = DriveApp.getFolderById(parentId);
+    usedSharedDriveParent = true;
+    locationLabel = `共有ドライブ / 指定フォルダ（${parentFolder.getName()}）`;
+  } else {
+    parentFolder = DriveApp.getRootFolder();
+  }
+
+  const rootFolder = getOrCreateSubFolder_(
+    parentFolder,
+    CONFIG.FOLDERS.ROOT,
+    props.getProperty(CONFIG.PROP_KEYS.ROOT_FOLDER_ID)
+  );
+  const skillZipFolder = getOrCreateSubFolder_(
+    rootFolder,
+    CONFIG.FOLDERS.SKILL_ZIP,
+    props.getProperty(CONFIG.PROP_KEYS.SKILL_ZIP_FOLDER_ID)
+  );
+  const referenceFolder = getOrCreateSubFolder_(
+    rootFolder,
+    CONFIG.FOLDERS.REFERENCE,
+    props.getProperty(CONFIG.PROP_KEYS.REFERENCE_FOLDER_ID)
+  );
+
+  props.setProperties({
+    [CONFIG.PROP_KEYS.ROOT_FOLDER_ID]: rootFolder.getId(),
+    [CONFIG.PROP_KEYS.ROOT_FOLDER_URL]: rootFolder.getUrl(),
+    [CONFIG.PROP_KEYS.SKILL_ZIP_FOLDER_ID]: skillZipFolder.getId(),
+    [CONFIG.PROP_KEYS.SKILL_ZIP_FOLDER_URL]: skillZipFolder.getUrl(),
+    [CONFIG.PROP_KEYS.REFERENCE_FOLDER_ID]: referenceFolder.getId(),
+    [CONFIG.PROP_KEYS.REFERENCE_FOLDER_URL]: referenceFolder.getUrl(),
+  });
+
+  console.log(`共有フォルダを準備しました（${locationLabel}）: ${rootFolder.getUrl()}`);
+
+  return {
+    rootUrl: rootFolder.getUrl(),
+    skillZipUrl: skillZipFolder.getUrl(),
+    referenceUrl: referenceFolder.getUrl(),
+    usedSharedDriveParent: usedSharedDriveParent,
+    locationLabel: locationLabel,
+  };
+}
+
+/**
+ * 既存フォルダ（保存済みIDまたは親フォルダ内の同名フォルダ）を取得し、なければ新規作成する。
+ *
+ * @param {GoogleAppsScript.Drive.Folder} parentFolder
+ * @param {string} folderName
+ * @param {string} [savedFolderId]
+ * @returns {GoogleAppsScript.Drive.Folder}
+ */
+function getOrCreateSubFolder_(parentFolder, folderName, savedFolderId) {
+  if (savedFolderId) {
+    try {
+      const existing = DriveApp.getFolderById(savedFolderId);
+      if (!existing.isTrashed()) {
+        // 親フォルダが変更されていない場合のみ再利用
+        const parents = existing.getParents();
+        while (parents.hasNext()) {
+          if (parents.next().getId() === parentFolder.getId()) {
+            return existing;
+          }
+        }
+      }
+    } catch (e) {
+      // 削除済み・アクセス不可の場合は再作成へ
+    }
+  }
+
+  const iter = parentFolder.getFoldersByName(folderName);
+  if (iter.hasNext()) {
+    return iter.next();
+  }
+
+  return parentFolder.createFolder(folderName);
 }
 
 /**
  * 公式スキル化申請フォームを作成し、スプレッドシートに紐付ける。
  *
  * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
+ * @param {{rootUrl: string, skillZipUrl: string, referenceUrl: string}} [folders]
  * @returns {GoogleAppsScript.Forms.Form}
  */
-function createApplicationForm_(ss) {
+function createApplicationForm_(ss, folders) {
   const form = FormApp.create(CONFIG.FORM_TITLE);
   form.setDescription(CONFIG.FORM_DESCRIPTION);
   form.setCollectEmail(true);
@@ -166,12 +288,15 @@ function createApplicationForm_(ss) {
     .setRequired(true);
 
   // 6. スキル共有リンク（Geminiアプリ用）
+  const shareUrlHelp = folders && folders.skillZipUrl
+    ? 'Geminiアプリのスキル共有リンク、または共有フォルダに格納したスキルZIPファイルのURLを入力してください（Gemini in Chromeの場合は空欄で構いません）。\n' +
+      `スキルZIP格納先フォルダ: ${folders.skillZipUrl}`
+    : 'Geminiアプリのスキル共有リンク、または共有ドライブに格納したスキルZIPファイルのURLを入力してください（Gemini in Chromeの場合は空欄で構いません）。';
+
   form
     .addTextItem()
     .setTitle(F.SHARE_URL)
-    .setHelpText(
-      'Geminiアプリのスキルの場合、共有リンクURLを入力してください（Gemini in Chromeの場合は空欄で構いません）。'
-    )
+    .setHelpText(shareUrlHelp)
     .setValidation(urlValidation)
     .setRequired(false);
 
@@ -185,12 +310,15 @@ function createApplicationForm_(ss) {
     .setRequired(false);
 
   // 8. 参照資料のURL
+  const refUrlHelp = folders && folders.referenceUrl
+    ? '関連するドキュメントやガイドラインのURLがあれば入力してください。属人化を防ぐため、参照資料は共有フォルダに格納した上でそのURLを記載することを推奨します（社外秘資料へのリンクにはご注意ください）。\n' +
+      `参照資料格納先フォルダ: ${folders.referenceUrl}`
+    : '関連するドキュメントやガイドラインのURLがあれば入力してください（社外秘資料へのリンクにはご注意ください）。';
+
   form
     .addTextItem()
     .setTitle(F.REFERENCE_URL)
-    .setHelpText(
-      '関連するドキュメントやガイドラインのURLがあれば入力してください（社外秘資料へのリンクにはご注意ください）。'
-    )
+    .setHelpText(refUrlHelp)
     .setValidation(urlValidation)
     .setRequired(false);
 
@@ -389,6 +517,37 @@ function ensureFormSubmitTrigger_(ss) {
 }
 
 /**
+ * スプレッドシートのダイアログから共有ドライブ（格納先フォルダ）のIDまたはURLを設定する。
+ */
+function configureSharedDriveDialog() {
+  const ui = SpreadsheetApp.getUi();
+  const current = getSharedDriveParentId_();
+  const message =
+    (current ? `現在の設定ID: ${current}\n\n` : '') +
+    'スキルZIPや参照資料用フォルダを作成する「共有ドライブ」または「共有ドライブ内のフォルダ」のURL（もしくはID）を入力してください。\n' +
+    '※ 空欄にするとマイドライブ直下が使用されます。';
+
+  const result = ui.prompt(
+    '共有ドライブの格納先フォルダ設定',
+    message,
+    ui.ButtonSet.OK_CANCEL
+  );
+  if (result.getSelectedButton() !== ui.Button.OK) {
+    return;
+  }
+
+  try {
+    const savedId = setSharedDriveParentId(result.getResponseText());
+    const doneMsg = savedId
+      ? `格納先フォルダID（${savedId}）を保存しました。\n続いて「1. 初期セットアップを実行」を行うと、このフォルダ配下にスキルZIP用・参照資料用フォルダが作成されます。`
+      : '格納先フォルダ設定をクリアしました（マイドライブ直下が使用されます）。';
+    ui.alert('設定完了', doneMsg, ui.ButtonSet.OK);
+  } catch (e) {
+    ui.alert('エラー', e.message, ui.ButtonSet.OK);
+  }
+}
+
+/**
  * スプレッドシートのダイアログから Google Chat Webhook URL を設定する。
  */
 function configureChatWebhookDialog() {
@@ -412,22 +571,29 @@ function configureChatWebhookDialog() {
 }
 
 /**
- * 現在の設定内容とフォームURLを確認するダイアログを表示する。
+ * 現在の設定内容とフォーム・フォルダURL一覧を確認するダイアログを表示する。
  */
 function showConfigDialog() {
   const ss = getTargetSpreadsheet_();
   const formUrl = getFormUrl_();
   const webhook = getChatWebhookUrl_();
+  const parentId = getSharedDriveParentId_();
+  const folders = getDriveFoldersInfo_();
 
   const message = [
     `■ スプレッドシート:\n${ss.getUrl()}`,
     '',
     `■ 申請フォームURL:\n${formUrl || '（未作成 - 初期セットアップを実行してください）'}`,
     '',
+    `■ 共有フォルダ（格納先ID: ${parentId || '未設定 / マイドライブ'}）:`,
+    `- ルート: ${folders.rootUrl || '未作成'}`,
+    `- スキルZIP用: ${folders.skillZipUrl || '未作成'}`,
+    `- 参照資料用: ${folders.referenceUrl || '未作成'}`,
+    '',
     `■ Google Chat Webhook:\n${webhook ? '設定済み' : '未設定'}`,
   ].join('\n');
 
-  showAlertIfAvailable_('現在の設定', message);
+  showAlertIfAvailable_('現在の設定・URL一覧', message);
   console.log(message);
 }
 

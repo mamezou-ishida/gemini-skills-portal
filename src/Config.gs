@@ -3,7 +3,7 @@
  */
 const CONFIG = {
   // ポータルサイト・ツール名称（プロジェクトに合わせて変更してください）
-  PORTAL_TITLE: 'Gemini 公式スキルポータル',
+  PORTAL_TITLE: 'Geminiスキル共有ポータル',
   PORTAL_SUBTITLE: 'AI推進チームがレビュー・承認したプロジェクト公式スキル一覧',
 
   // スプレッドシート・フォーム名称
@@ -13,6 +13,16 @@ const CONFIG = {
   FORM_DESCRIPTION:
     '作成したGeminiのスキルをプロジェクト公式スキルとして申請するためのフォームです。\n' +
     '送信後、AI推進チームにて機密情報・個人情報が含まれていないかレビューを行い、承認後にポータルサイトへ公開されます。',
+
+  // Googleドライブ（共有ドライブ推奨）のフォルダ設定
+  // 共有ドライブのルートID、または共有ドライブ内の親フォルダIDを指定すると、その配下にフォルダ一式を作成します。
+  // 空欄のまま setup() を実行した場合はマイドライブ直下に作成されます（後からメニューで変更も可能）。
+  SHARED_DRIVE_PARENT_ID: '',
+  FOLDERS: {
+    ROOT: 'Geminiスキル共有',
+    SKILL_ZIP: '01_スキルZIP（Geminiアプリ用）',
+    REFERENCE: '02_参照資料',
+  },
 
   // スキルの種類
   SKILL_TYPES: {
@@ -65,6 +75,13 @@ const CONFIG = {
     FORM_ID: 'FORM_ID',
     FORM_URL: 'FORM_URL',
     CHAT_WEBHOOK_URL: 'CHAT_WEBHOOK_URL',
+    SHARED_DRIVE_PARENT_ID: 'SHARED_DRIVE_PARENT_ID',
+    ROOT_FOLDER_ID: 'ROOT_FOLDER_ID',
+    ROOT_FOLDER_URL: 'ROOT_FOLDER_URL',
+    SKILL_ZIP_FOLDER_ID: 'SKILL_ZIP_FOLDER_ID',
+    SKILL_ZIP_FOLDER_URL: 'SKILL_ZIP_FOLDER_URL',
+    REFERENCE_FOLDER_ID: 'REFERENCE_FOLDER_ID',
+    REFERENCE_FOLDER_URL: 'REFERENCE_FOLDER_URL',
   },
 };
 
@@ -189,6 +206,92 @@ function setChatWebhookUrl(webhookUrl) {
   }
   props.setProperty(CONFIG.PROP_KEYS.CHAT_WEBHOOK_URL, trimmed);
   console.log('Google Chat Webhook URL を保存しました。');
+}
+
+/**
+ * 共有ドライブ（または親フォルダ）のIDを取得する。
+ * ScriptProperties を優先し、未設定なら CONFIG.SHARED_DRIVE_PARENT_ID を返す。
+ *
+ * @returns {string}
+ */
+function getSharedDriveParentId_() {
+  const saved = PropertiesService.getScriptProperties().getProperty(
+    CONFIG.PROP_KEYS.SHARED_DRIVE_PARENT_ID
+  );
+  return String(saved || CONFIG.SHARED_DRIVE_PARENT_ID || '').trim();
+}
+
+/**
+ * 共有ドライブ（または親フォルダ）のIDまたはURLを保存する。
+ * GoogleドライブのURLをそのまま渡した場合でもフォルダIDを自動抽出する。
+ *
+ * @param {string} folderIdOrUrl
+ * @returns {string} 抽出・保存されたフォルダID（空文字の場合は削除）
+ */
+function setSharedDriveParentId(folderIdOrUrl) {
+  const props = PropertiesService.getScriptProperties();
+  const raw = String(folderIdOrUrl || '').trim();
+  if (!raw) {
+    props.deleteProperty(CONFIG.PROP_KEYS.SHARED_DRIVE_PARENT_ID);
+    console.log('共有ドライブ格納先フォルダIDを削除しました（マイドライブ直下が使用されます）。');
+    return '';
+  }
+
+  const extractedId = extractDriveFolderId_(raw);
+  if (!extractedId) {
+    throw new Error(
+      'フォルダIDを認識できませんでした。Googleドライブの共有ドライブまたはフォルダのURL、もしくはIDを入力してください。'
+    );
+  }
+
+  // アクセス可能か事前検証
+  try {
+    DriveApp.getFolderById(extractedId);
+  } catch (e) {
+    throw new Error(
+      `指定されたフォルダ（ID: ${extractedId}）にアクセスできません。IDとアクセス権限を確認してください。`
+    );
+  }
+
+  props.setProperty(CONFIG.PROP_KEYS.SHARED_DRIVE_PARENT_ID, extractedId);
+  console.log(`共有ドライブ格納先フォルダIDを保存しました: ${extractedId}`);
+  return extractedId;
+}
+
+/**
+ * GoogleドライブのフォルダURLまたはID文字列からフォルダIDを抽出する。
+ *
+ * @param {string} input
+ * @returns {string}
+ */
+function extractDriveFolderId_(input) {
+  const trimmed = String(input || '').trim();
+  const urlMatch = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+  if (urlMatch) {
+    return urlMatch[1];
+  }
+  const idParamMatch = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (idParamMatch) {
+    return idParamMatch[1];
+  }
+  if (/^[a-zA-Z0-9_-]{10,}$/.test(trimmed)) {
+    return trimmed;
+  }
+  return '';
+}
+
+/**
+ * セットアップ済みの共有フォルダURL一覧を取得する。
+ *
+ * @returns {{rootUrl: string, skillZipUrl: string, referenceUrl: string}}
+ */
+function getDriveFoldersInfo_() {
+  const props = PropertiesService.getScriptProperties();
+  return {
+    rootUrl: props.getProperty(CONFIG.PROP_KEYS.ROOT_FOLDER_URL) || '',
+    skillZipUrl: props.getProperty(CONFIG.PROP_KEYS.SKILL_ZIP_FOLDER_URL) || '',
+    referenceUrl: props.getProperty(CONFIG.PROP_KEYS.REFERENCE_FOLDER_URL) || '',
+  };
 }
 
 /**
