@@ -99,8 +99,9 @@ function setup() {
     '',
     `■ 共有フォルダ（${folders.locationLabel}）:`,
     `- ルート: ${folders.rootUrl}`,
-    `- スキルZIP用: ${folders.skillZipUrl}`,
-    `- 参照資料用: ${folders.referenceUrl}`,
+    `- 00_レビュー待ち（申請者格納用）: ${folders.reviewPendingUrl}`,
+    `- 01_スキルZIP（承認済み公開用）: ${folders.skillZipUrl}`,
+    `- 02_参照資料（承認済み公開用）: ${folders.referenceUrl}`,
   ];
 
   if (!folders.usedSharedDriveParent) {
@@ -130,6 +131,7 @@ function setup() {
  *
  * @returns {{
  *   rootUrl: string,
+ *   reviewPendingUrl: string,
  *   skillZipUrl: string,
  *   referenceUrl: string,
  *   usedSharedDriveParent: boolean,
@@ -157,6 +159,11 @@ function setupDriveFolders_() {
     CONFIG.FOLDERS.ROOT,
     props.getProperty(CONFIG.PROP_KEYS.ROOT_FOLDER_ID)
   );
+  const reviewPendingFolder = getOrCreateSubFolder_(
+    rootFolder,
+    CONFIG.FOLDERS.REVIEW_PENDING,
+    props.getProperty(CONFIG.PROP_KEYS.REVIEW_PENDING_FOLDER_ID)
+  );
   const skillZipFolder = getOrCreateSubFolder_(
     rootFolder,
     CONFIG.FOLDERS.SKILL_ZIP,
@@ -171,6 +178,8 @@ function setupDriveFolders_() {
   props.setProperties({
     [CONFIG.PROP_KEYS.ROOT_FOLDER_ID]: rootFolder.getId(),
     [CONFIG.PROP_KEYS.ROOT_FOLDER_URL]: rootFolder.getUrl(),
+    [CONFIG.PROP_KEYS.REVIEW_PENDING_FOLDER_ID]: reviewPendingFolder.getId(),
+    [CONFIG.PROP_KEYS.REVIEW_PENDING_FOLDER_URL]: reviewPendingFolder.getUrl(),
     [CONFIG.PROP_KEYS.SKILL_ZIP_FOLDER_ID]: skillZipFolder.getId(),
     [CONFIG.PROP_KEYS.SKILL_ZIP_FOLDER_URL]: skillZipFolder.getUrl(),
     [CONFIG.PROP_KEYS.REFERENCE_FOLDER_ID]: referenceFolder.getId(),
@@ -181,6 +190,7 @@ function setupDriveFolders_() {
 
   return {
     rootUrl: rootFolder.getUrl(),
+    reviewPendingUrl: reviewPendingFolder.getUrl(),
     skillZipUrl: skillZipFolder.getUrl(),
     referenceUrl: referenceFolder.getUrl(),
     usedSharedDriveParent: usedSharedDriveParent,
@@ -288,9 +298,9 @@ function createApplicationForm_(ss, folders) {
     .setRequired(true);
 
   // 6. スキル共有リンク（Geminiアプリ用）
-  const shareUrlHelp = folders && folders.skillZipUrl
-    ? 'Geminiアプリのスキル共有リンク、または共有フォルダに格納したスキルZIPファイルのURLを入力してください（Gemini in Chromeの場合は空欄で構いません）。\n' +
-      `スキルZIP格納先フォルダ: ${folders.skillZipUrl}`
+  const shareUrlHelp = folders && folders.reviewPendingUrl
+    ? 'Geminiアプリのスキル共有リンク、または「00_レビュー待ち」フォルダに格納したスキルZIPファイルのURLを入力してください（承認後、AI推進チームが公開フォルダへ移動します。Gemini in Chromeの場合は空欄で構いません）。\n' +
+      `00_レビュー待ちフォルダ: ${folders.reviewPendingUrl}`
     : 'Geminiアプリのスキル共有リンク、または共有ドライブに格納したスキルZIPファイルのURLを入力してください（Gemini in Chromeの場合は空欄で構いません）。';
 
   form
@@ -310,9 +320,9 @@ function createApplicationForm_(ss, folders) {
     .setRequired(false);
 
   // 8. 参照資料のURL
-  const refUrlHelp = folders && folders.referenceUrl
-    ? '関連するドキュメントやガイドラインのURLがあれば入力してください。属人化を防ぐため、参照資料は共有フォルダに格納した上でそのURLを記載することを推奨します（社外秘資料へのリンクにはご注意ください）。\n' +
-      `参照資料格納先フォルダ: ${folders.referenceUrl}`
+  const refUrlHelp = folders && folders.reviewPendingUrl
+    ? '関連するドキュメントやガイドラインのURLがあれば入力してください。属人化を防ぐため、参照資料は「00_レビュー待ち」フォルダに格納した上でそのURLを記載することを推奨します（社外秘資料へのリンクにはご注意ください）。\n' +
+      `00_レビュー待ちフォルダ: ${folders.reviewPendingUrl}`
     : '関連するドキュメントやガイドラインのURLがあれば入力してください（社外秘資料へのリンクにはご注意ください）。';
 
   form
@@ -587,8 +597,9 @@ function showConfigDialog() {
     '',
     `■ 共有フォルダ（格納先ID: ${parentId || '未設定 / マイドライブ'}）:`,
     `- ルート: ${folders.rootUrl || '未作成'}`,
-    `- スキルZIP用: ${folders.skillZipUrl || '未作成'}`,
-    `- 参照資料用: ${folders.referenceUrl || '未作成'}`,
+    `- 00_レビュー待ち: ${folders.reviewPendingUrl || '未作成'}`,
+    `- 01_スキルZIP: ${folders.skillZipUrl || '未作成'}`,
+    `- 02_参照資料: ${folders.referenceUrl || '未作成'}`,
     '',
     `■ Google Chat Webhook:\n${webhook ? '設定済み' : '未設定'}`,
   ].join('\n');

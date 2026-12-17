@@ -20,6 +20,7 @@ const CONFIG = {
   SHARED_DRIVE_PARENT_ID: '',
   FOLDERS: {
     ROOT: 'Geminiスキル共有',
+    REVIEW_PENDING: '00_レビュー待ち',
     SKILL_ZIP: '01_スキルZIP（Geminiアプリ用）',
     REFERENCE: '02_参照資料',
   },
@@ -78,6 +79,8 @@ const CONFIG = {
     SHARED_DRIVE_PARENT_ID: 'SHARED_DRIVE_PARENT_ID',
     ROOT_FOLDER_ID: 'ROOT_FOLDER_ID',
     ROOT_FOLDER_URL: 'ROOT_FOLDER_URL',
+    REVIEW_PENDING_FOLDER_ID: 'REVIEW_PENDING_FOLDER_ID',
+    REVIEW_PENDING_FOLDER_URL: 'REVIEW_PENDING_FOLDER_URL',
     SKILL_ZIP_FOLDER_ID: 'SKILL_ZIP_FOLDER_ID',
     SKILL_ZIP_FOLDER_URL: 'SKILL_ZIP_FOLDER_URL',
     REFERENCE_FOLDER_ID: 'REFERENCE_FOLDER_ID',
@@ -283,12 +286,14 @@ function extractDriveFolderId_(input) {
 /**
  * セットアップ済みの共有フォルダURL一覧を取得する。
  *
- * @returns {{rootUrl: string, skillZipUrl: string, referenceUrl: string}}
+ * @returns {{rootUrl: string, reviewPendingUrl: string, skillZipUrl: string, referenceUrl: string}}
  */
 function getDriveFoldersInfo_() {
   const props = PropertiesService.getScriptProperties();
   return {
     rootUrl: props.getProperty(CONFIG.PROP_KEYS.ROOT_FOLDER_URL) || '',
+    reviewPendingUrl:
+      props.getProperty(CONFIG.PROP_KEYS.REVIEW_PENDING_FOLDER_URL) || '',
     skillZipUrl: props.getProperty(CONFIG.PROP_KEYS.SKILL_ZIP_FOLDER_URL) || '',
     referenceUrl: props.getProperty(CONFIG.PROP_KEYS.REFERENCE_FOLDER_URL) || '',
   };
