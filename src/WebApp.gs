@@ -42,6 +42,7 @@ function getPortalData() {
   const meta = {
     portalTitle: CONFIG.PORTAL_TITLE,
     portalSubtitle: CONFIG.PORTAL_SUBTITLE,
+    pageSize: Number(CONFIG.PORTAL_PAGE_SIZE) > 0 ? Number(CONFIG.PORTAL_PAGE_SIZE) : 12,
     formUrl: getFormUrl_(),
     categories: CONFIG.CATEGORIES,
     skillTypes: [

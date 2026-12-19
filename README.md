@@ -168,6 +168,7 @@ Node.js や CLI を使わず、ブラウザだけでセットアップするこ�
 const CONFIG = {
   PORTAL_TITLE: 'Geminiスキル共有ポータル',
   PORTAL_SUBTITLE: 'AI推進チームがレビュー・承認したプロジェクト公式スキル一覧',
+  PORTAL_PAGE_SIZE: 12, // 1ページあたりの表示件数
   SHARED_DRIVE_PARENT_ID: '', // 共有ドライブまたは親フォルダのID（空欄時はマイドライブ）
   FOLDERS: {
     ROOT: 'Geminiスキル共有',

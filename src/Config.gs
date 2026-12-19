@@ -5,6 +5,7 @@ const CONFIG = {
   // ポータルサイト・ツール名称（プロジェクトに合わせて変更してください）
   PORTAL_TITLE: 'Geminiスキル共有ポータル',
   PORTAL_SUBTITLE: 'AI推進チームがレビュー・承認したプロジェクト公式スキル一覧',
+  PORTAL_PAGE_SIZE: 12, // ポータルサイトの1ページあたり表示件数（3列・2列グリッドに合う6の倍数推奨）
 
   // スプレッドシート・フォーム名称
   SPREADSHEET_NAME: 'Gemini公式スキル台帳',

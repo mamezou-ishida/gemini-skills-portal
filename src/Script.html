@@ -8,6 +8,8 @@
       searchQuery: '',
       selectedType: 'ALL',
       selectedCategory: 'ALL',
+      currentPage: 1,
+      pageSize: 12,
     };
 
     const el = {
@@ -24,6 +26,9 @@
       emptyState: document.getElementById('emptyState'),
       resetFilterBtn: document.getElementById('resetFilterBtn'),
       skillsGrid: document.getElementById('skillsGrid'),
+      paginationBar: document.getElementById('paginationBar'),
+      paginationInfo: document.getElementById('paginationInfo'),
+      paginationControls: document.getElementById('paginationControls'),
       detailModal: document.getElementById('detailModal'),
       modalBadges: document.getElementById('modalBadges'),
       modalBody: document.getElementById('modalBody'),
@@ -41,12 +46,14 @@
     function bindEvents() {
       el.searchInput.addEventListener('input', function (e) {
         state.searchQuery = e.target.value.trim();
+        state.currentPage = 1;
         el.clearSearchBtn.hidden = !state.searchQuery;
         renderSkills();
       });
 
       el.clearSearchBtn.addEventListener('click', function () {
         state.searchQuery = '';
+        state.currentPage = 1;
         el.searchInput.value = '';
         el.clearSearchBtn.hidden = true;
         el.searchInput.focus();
@@ -56,6 +63,7 @@
       el.typeTabs.forEach(function (tab) {
         tab.addEventListener('click', function () {
           state.selectedType = tab.dataset.type;
+          state.currentPage = 1;
           el.typeTabs.forEach(function (t) {
             const isActive = t.dataset.type === state.selectedType;
             t.classList.toggle('active', isActive);
@@ -87,11 +95,15 @@
       el.errorState.hidden = true;
       el.emptyState.hidden = true;
       el.skillsGrid.hidden = true;
+      el.paginationBar.hidden = true;
 
       google.script.run
         .withSuccessHandler(function (data) {
           el.loadingState.hidden = true;
           state.skills = (data && data.skills) || [];
+          const configuredPageSize = data && data.meta && Number(data.meta.pageSize);
+          state.pageSize = configuredPageSize > 0 ? configuredPageSize : 12;
+          state.currentPage = 1;
 
           const metaCategories = (data && data.meta && data.meta.categories) || [];
           const skillCategories = state.skills.map(function (s) {
@@ -132,6 +144,7 @@
         btn.textContent = cat === 'ALL' ? 'すべてのカテゴリ' : cat;
         btn.addEventListener('click', function () {
           state.selectedCategory = cat;
+          state.currentPage = 1;
           renderCategoryChips();
           renderSkills();
         });
@@ -174,14 +187,27 @@
 
       if (filtered.length === 0) {
         el.skillsGrid.hidden = true;
+        el.paginationBar.hidden = true;
         el.emptyState.hidden = false;
         return;
       }
 
+      const totalItems = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / state.pageSize));
+      if (state.currentPage > totalPages) {
+        state.currentPage = totalPages;
+      }
+      if (state.currentPage < 1) {
+        state.currentPage = 1;
+      }
+
+      const startIndex = (state.currentPage - 1) * state.pageSize;
+      const pageItems = filtered.slice(startIndex, startIndex + state.pageSize);
+
       el.emptyState.hidden = true;
       el.skillsGrid.hidden = false;
 
-      filtered.forEach(function (skill) {
+      pageItems.forEach(function (skill) {
         const isGeminiApp = skill.skillType === 'Geminiアプリ';
         const card = document.createElement('article');
         card.className = 'skill-card';
@@ -230,6 +256,110 @@
 
         el.skillsGrid.appendChild(card);
       });
+
+      renderPagination(totalItems, totalPages, startIndex, pageItems.length);
+    }
+
+    function renderPagination(totalItems, totalPages, startIndex, visibleCount) {
+      const from = startIndex + 1;
+      const to = startIndex + visibleCount;
+      el.paginationInfo.textContent =
+        '全 ' + totalItems + ' 件中 ' + from + '〜' + to + ' 件を表示';
+      el.paginationControls.innerHTML = '';
+      el.paginationBar.hidden = false;
+
+      if (totalPages <= 1) {
+        return;
+      }
+
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'page-btn';
+      prevBtn.textContent = '‹ 前へ';
+      prevBtn.disabled = state.currentPage <= 1;
+      prevBtn.setAttribute('aria-label', '前のページへ');
+      prevBtn.addEventListener('click', function () {
+        goToPage(state.currentPage - 1);
+      });
+      el.paginationControls.appendChild(prevBtn);
+
+      buildPageNumbers(state.currentPage, totalPages).forEach(function (item) {
+        if (item === '...') {
+          const span = document.createElement('span');
+          span.className = 'page-ellipsis';
+          span.textContent = '…';
+          span.setAttribute('aria-hidden', 'true');
+          el.paginationControls.appendChild(span);
+          return;
+        }
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isCurrent = item === state.currentPage;
+        btn.className = 'page-btn' + (isCurrent ? ' active' : '');
+        btn.textContent = String(item);
+        btn.setAttribute('aria-label', item + 'ページ目');
+        if (isCurrent) {
+          btn.setAttribute('aria-current', 'page');
+        }
+        btn.addEventListener('click', function () {
+          if (!isCurrent) {
+            goToPage(item);
+          }
+        });
+        el.paginationControls.appendChild(btn);
+      });
+
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'page-btn';
+      nextBtn.textContent = '次へ ›';
+      nextBtn.disabled = state.currentPage >= totalPages;
+      nextBtn.setAttribute('aria-label', '次のページへ');
+      nextBtn.addEventListener('click', function () {
+        goToPage(state.currentPage + 1);
+      });
+      el.paginationControls.appendChild(nextBtn);
+    }
+
+    function buildPageNumbers(currentPage, totalPages) {
+      if (totalPages <= 7) {
+        const all = [];
+        for (let i = 1; i <= totalPages; i++) {
+          all.push(i);
+        }
+        return all;
+      }
+
+      const pages = [1];
+      let start = Math.max(2, currentPage - 1);
+      let end = Math.min(totalPages - 1, currentPage + 1);
+
+      if (currentPage <= 3) {
+        start = 2;
+        end = 4;
+      } else if (currentPage >= totalPages - 2) {
+        start = totalPages - 3;
+        end = totalPages - 1;
+      }
+
+      if (start > 2) {
+        pages.push('...');
+      }
+      for (let i = start; i <= end; i++) {
+        pages.push(i);
+      }
+      if (end < totalPages - 1) {
+        pages.push('...');
+      }
+      pages.push(totalPages);
+      return pages;
+    }
+
+    function goToPage(page) {
+      state.currentPage = page;
+      renderSkills();
+      el.skillsGrid.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function openModal(skill) {
@@ -340,6 +470,7 @@
       state.searchQuery = '';
       state.selectedType = 'ALL';
       state.selectedCategory = 'ALL';
+      state.currentPage = 1;
       el.searchInput.value = '';
       el.clearSearchBtn.hidden = true;
       el.typeTabs.forEach(function (t) {
