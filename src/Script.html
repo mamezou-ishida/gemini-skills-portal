@@ -215,12 +215,15 @@
         card.className = 'skill-card';
 
         const badgeClass = isGeminiApp ? 'badge-app' : 'badge-chrome';
+        const copyBtnClass = isGeminiApp ? 'btn-app' : 'btn-chrome';
         const primaryActionHtml =
           isGeminiApp && skill.shareUrl
             ? '<a class="btn btn-app btn-sm btn-primary-action" href="' +
               escapeHtml(skill.shareUrl) +
               '" target="_blank" rel="noopener noreferrer">スキルをインストール ↗</a>'
-            : '<button type="button" class="btn btn-chrome btn-sm btn-primary-action js-copy-btn">プロンプトをコピー</button>';
+            : '<button type="button" class="btn ' +
+              copyBtnClass +
+              ' btn-sm btn-primary-action js-copy-btn">プロンプトをコピー</button>';
 
         const authorLabel = formatAuthorLabel(skill);
         const authorHtml = authorLabel
@@ -401,6 +404,12 @@
           '<a class="btn btn-app btn-sm" href="' +
           escapeHtml(skill.shareUrl) +
           '" target="_blank" rel="noopener noreferrer">スキルをインストール ↗</a>' +
+          '</div>';
+      } else if (isGeminiApp) {
+        installCalloutHtml =
+          '<div class="install-callout install-callout-app">' +
+          '<p class="install-callout-text"><strong>Geminiアプリに導入する:</strong> プロンプトをコピーして、Geminiアプリに貼り付けてご利用ください。</p>' +
+          '<button type="button" class="btn btn-app btn-sm js-modal-copy">プロンプトをコピー</button>' +
           '</div>';
       } else {
         installCalloutHtml =

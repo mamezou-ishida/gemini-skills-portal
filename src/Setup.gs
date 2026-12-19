@@ -356,11 +356,14 @@ function createApplicationForm_(ss, folders) {
     .setHelpText('ポータルサイトに表示される分かりやすい名称を入力してください。')
     .setRequired(true);
 
-  // 5. カテゴリ
+  // 5. カテゴリ（「その他」選択時は自由入力可能にするためラジオボタンを使用）
+  const categoryChoices = CONFIG.CATEGORIES.filter((c) => c !== 'その他');
   form
-    .addListItem()
+    .addMultipleChoiceItem()
     .setTitle(F.CATEGORY)
-    .setChoiceValues(CONFIG.CATEGORIES)
+    .setHelpText('該当するカテゴリがない場合は「その他」を選択して内容を入力してください。')
+    .setChoiceValues(categoryChoices)
+    .showOtherOption(true)
     .setRequired(true);
 
   // 6. 用途・解決したい課題
@@ -383,9 +386,9 @@ function createApplicationForm_(ss, folders) {
 
   // 8. スキル共有リンク（Geminiアプリ用）
   const shareUrlHelp = folders && folders.reviewPendingUrl
-    ? 'Geminiアプリのスキル共有リンク、または「00_レビュー待ち」フォルダに格納したスキルZIPファイルのURLを入力してください（承認後、AI推進チームが公開フォルダへ移動します。Gemini in Chromeの場合は空欄で構いません）。\n' +
-      `00_レビュー待ちフォルダ: ${folders.reviewPendingUrl}`
-    : 'Geminiアプリのスキル共有リンク、または共有ドライブに格納したスキルZIPファイルのURLを入力してください（Gemini in Chromeの場合は空欄で構いません）。';
+    ? '（任意・空欄でも申請できます）すでにGeminiアプリのスキル共有リンク、またはスキルZIPファイルがある場合のみURLを入力してください。未作成の場合はプロンプト本文だけで申請でき、承認後にAI推進チームが台帳へ追記することもできます。\n' +
+      `※ スキルZIPを提出する場合は「00_レビュー待ち」フォルダに格納してURLを記入してください（承認後、公開フォルダへ移動します）: ${folders.reviewPendingUrl}`
+    : '（任意・空欄でも申請できます）すでにGeminiアプリのスキル共有リンク、または共有ドライブ上のスキルZIPファイルがある場合のみURLを入力してください。未作成の場合はプロンプト本文だけで申請でき、承認後に台帳へ追記することもできます。';
 
   form
     .addTextItem()
