@@ -787,7 +787,7 @@ function seedSampleData() {
         '- 固有名詞・数値・金額の表記揺れや転記ミスがないか。',
         '- 顧客機密情報や個人情報の不要な転記が含まれていないか。',
       ].join('\n'),
-      [F.SHARE_URL]: 'https://gemini.google.com/gem/example-meeting-minutes',
+      [F.SHARE_URL]: 'https://gemini.google.com/customize/skills/d/example-meeting-minutes?usp=sharing',
       [F.OUTPUT_IMAGE]:
         '## 会議サマリー\n次期リリースのスケジュールとQA体制について合意しました。\n\n## アクションアイテム\n| タスク | 担当者 | 期限 |\n| --- | --- | --- |\n| テスト計画書ドラフト作成 | 佐藤 | 12/26 |',
       [F.REFERENCE_URL]: 'https://example.com/guidelines/meeting-minutes',
@@ -895,7 +895,7 @@ function seedSampleData() {
         '- 開発チームとビジネス側の双方が同じ意味で理解できるよう、曖昧な表現（「適切に」「分かりやすく」「高速に」など）は避け、検証可能な条件で書くこと。',
         '- 既存のシステム名称やテーブル定義が入力にない場合は、架空の仕様を断定しないこと。',
       ].join('\n'),
-      [F.SHARE_URL]: 'https://gemini.google.com/gem/example-user-story',
+      [F.SHARE_URL]: 'https://gemini.google.com/customize/skills/d/example-user-story?usp=sharing',
       [F.OUTPUT_IMAGE]:
         '### ユーザーストーリー\n利用者として、キーワードでスキルを絞り込みたい。なぜなら目的のスキルを素早く見つけたいからだ。\n\n### 受け入れ基準\n- Given ポータルを開いている When 検索欄に「議事録」と入力する Then タイトルまたは用途に「議事録」を含むスキルのみ表示される',
       [F.REFERENCE_URL]: 'https://example.com/agile/user-story-guide',
@@ -1052,7 +1052,7 @@ function seedSampleData() {
         '- 全体は読みやすい箇条書き中心で構成し、1項目はなるべく2行以内に収めること。',
         '- 顧客固有の機密情報や個人名を出さず、社内で安全に共有できる表現にすること。',
       ].join('\n'),
-      [F.SHARE_URL]: 'https://gemini.google.com/gem/example-weekly-report',
+      [F.SHARE_URL]: 'https://gemini.google.com/customize/skills/d/example-weekly-report?usp=sharing',
       [F.OUTPUT_IMAGE]: '',
       [F.REFERENCE_URL]: '',
       [F.NOTES]: '台帳でステータスを「公開」に変更するとポータルに表示されます。',
