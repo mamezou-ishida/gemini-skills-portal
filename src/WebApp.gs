@@ -85,6 +85,7 @@ function getPortalData() {
 
     skills.push({
       id: `skill-${index + 2}`,
+      author: String(getCell(row, F.AUTHOR) || '').trim(),
       skillType: String(getCell(row, F.SKILL_TYPE) || '').trim(),
       skillName: name,
       category: String(getCell(row, F.CATEGORY) || 'その他').trim(),

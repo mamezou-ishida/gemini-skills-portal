@@ -169,6 +169,7 @@
         }
         const haystack = [
           skill.skillName,
+          skill.author,
           skill.category,
           skill.skillType,
           skill.purpose,
@@ -220,6 +221,12 @@
               '" target="_blank" rel="noopener noreferrer">スキルをインストール ↗</a>'
             : '<button type="button" class="btn btn-chrome btn-sm btn-primary-action js-copy-btn">プロンプトをコピー</button>';
 
+        const authorHtml = skill.author
+          ? '<p class="card-author"><span aria-hidden="true">👤</span> 作成者: ' +
+            escapeHtml(skill.author) +
+            '</p>'
+          : '';
+
         card.innerHTML =
           '<div class="card-badges">' +
           '<span class="badge ' +
@@ -237,6 +244,7 @@
           '<p class="card-purpose">' +
           escapeHtml(skill.purpose) +
           '</p>' +
+          authorHtml +
           '<div class="card-actions">' +
           primaryActionHtml +
           '<button type="button" class="btn btn-secondary btn-sm js-detail-btn">詳細</button>' +
@@ -375,8 +383,11 @@
         '<span class="badge badge-category">' +
         escapeHtml(skill.category) +
         '</span>' +
+        (skill.author
+          ? '<span class="modal-meta-item">作成者: ' + escapeHtml(skill.author) + '</span>'
+          : '') +
         (skill.updatedAt
-          ? '<span class="modal-date">更新日: ' + escapeHtml(skill.updatedAt) + '</span>'
+          ? '<span class="modal-meta-item">更新日: ' + escapeHtml(skill.updatedAt) + '</span>'
           : '');
 
       let installCalloutHtml = '';

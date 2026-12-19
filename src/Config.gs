@@ -53,6 +53,7 @@ const CONFIG = {
 
   // フォーム項目名（台帳のヘッダー名と一致させる）
   FORM_FIELDS: {
+    AUTHOR: '作成者名',
     SKILL_TYPE: 'スキルの種類',
     SKILL_NAME: 'スキルの名称',
     CATEGORY: 'カテゴリ',

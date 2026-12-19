@@ -321,7 +321,14 @@ function createApplicationForm_(ss, folders) {
     .setHelpText('https:// から始まる有効なURLを入力してください。')
     .build();
 
-  // 1. スキルの種類
+  // 1. 作成者名
+  form
+    .addTextItem()
+    .setTitle(F.AUTHOR)
+    .setHelpText('ポータルサイトに表示される作成者の名前を入力してください（質問や相談時の連絡先として利用されます）。')
+    .setRequired(true);
+
+  // 2. スキルの種類
   form
     .addMultipleChoiceItem()
     .setTitle(F.SKILL_TYPE)
@@ -332,21 +339,21 @@ function createApplicationForm_(ss, folders) {
     ])
     .setRequired(true);
 
-  // 2. スキルの名称
+  // 3. スキルの名称
   form
     .addTextItem()
     .setTitle(F.SKILL_NAME)
     .setHelpText('ポータルサイトに表示される分かりやすい名称を入力してください。')
     .setRequired(true);
 
-  // 3. カテゴリ
+  // 4. カテゴリ
   form
     .addListItem()
     .setTitle(F.CATEGORY)
     .setChoiceValues(CONFIG.CATEGORIES)
     .setRequired(true);
 
-  // 4. 用途・解決したい課題
+  // 5. 用途・解決したい課題
   form
     .addParagraphTextItem()
     .setTitle(F.PURPOSE)
@@ -355,7 +362,7 @@ function createApplicationForm_(ss, folders) {
     )
     .setRequired(true);
 
-  // 5. プロンプト本文
+  // 6. プロンプト本文
   form
     .addParagraphTextItem()
     .setTitle(F.PROMPT)
@@ -364,7 +371,7 @@ function createApplicationForm_(ss, folders) {
     )
     .setRequired(true);
 
-  // 6. スキル共有リンク（Geminiアプリ用）
+  // 7. スキル共有リンク（Geminiアプリ用）
   const shareUrlHelp = folders && folders.reviewPendingUrl
     ? 'Geminiアプリのスキル共有リンク、または「00_レビュー待ち」フォルダに格納したスキルZIPファイルのURLを入力してください（承認後、AI推進チームが公開フォルダへ移動します。Gemini in Chromeの場合は空欄で構いません）。\n' +
       `00_レビュー待ちフォルダ: ${folders.reviewPendingUrl}`
@@ -377,7 +384,7 @@ function createApplicationForm_(ss, folders) {
     .setValidation(urlValidation)
     .setRequired(false);
 
-  // 7. 出力イメージ
+  // 8. 出力イメージ
   form
     .addParagraphTextItem()
     .setTitle(F.OUTPUT_IMAGE)
@@ -386,7 +393,7 @@ function createApplicationForm_(ss, folders) {
     )
     .setRequired(false);
 
-  // 8. 参照資料のURL
+  // 9. 参照資料のURL
   const refUrlHelp = folders && folders.reviewPendingUrl
     ? '関連するドキュメントやガイドラインのURLがあれば入力してください。属人化を防ぐため、参照資料は「00_レビュー待ち」フォルダに格納した上でそのURLを記載することを推奨します（社外秘資料へのリンクにはご注意ください）。\n' +
       `00_レビュー待ちフォルダ: ${folders.reviewPendingUrl}`
@@ -399,7 +406,7 @@ function createApplicationForm_(ss, folders) {
     .setValidation(urlValidation)
     .setRequired(false);
 
-  // 9. 備考
+  // 10. 備考
   form
     .addParagraphTextItem()
     .setTitle(F.NOTES)
@@ -528,6 +535,7 @@ function configureLedgerSheet_(sheet) {
 
   // 列幅の調整
   const columnWidths = {};
+  columnWidths[CONFIG.FORM_FIELDS.AUTHOR] = 140;
   columnWidths[CONFIG.FORM_FIELDS.SKILL_TYPE] = 150;
   columnWidths[CONFIG.FORM_FIELDS.SKILL_NAME] = 220;
   columnWidths[CONFIG.FORM_FIELDS.CATEGORY] = 140;
@@ -696,6 +704,7 @@ function seedSampleData() {
 
   const samples = [
     {
+      [F.AUTHOR]: '佐藤 健太',
       [F.SKILL_TYPE]: CONFIG.SKILL_TYPES.GEMINI_APP,
       [F.SKILL_NAME]: '会議議事録＆アクション抽出',
       [F.CATEGORY]: '議事録・要約',
@@ -758,6 +767,7 @@ function seedSampleData() {
       [A.UPDATED_AT]: now,
     },
     {
+      [F.AUTHOR]: '鈴木 美咲',
       [F.SKILL_TYPE]: CONFIG.SKILL_TYPES.GEMINI_CHROME,
       [F.SKILL_NAME]: '開いている技術記事を3行要約＆社内共有文作成',
       [F.CATEGORY]: '調査・分析',
@@ -805,6 +815,7 @@ function seedSampleData() {
       [A.UPDATED_AT]: now,
     },
     {
+      [F.AUTHOR]: '高橋 誠',
       [F.SKILL_TYPE]: CONFIG.SKILL_TYPES.GEMINI_APP,
       [F.SKILL_NAME]: '要件定義・ユーザーストーリー叩き台作成',
       [F.CATEGORY]: 'ドキュメント作成',
@@ -862,6 +873,7 @@ function seedSampleData() {
       [A.UPDATED_AT]: now,
     },
     {
+      [F.AUTHOR]: '田中 陽子',
       [F.SKILL_TYPE]: CONFIG.SKILL_TYPES.GEMINI_CHROME,
       [F.SKILL_NAME]: 'PR差分レビュー観点チェック',
       [F.CATEGORY]: 'コード・開発',
@@ -913,6 +925,7 @@ function seedSampleData() {
       [A.UPDATED_AT]: now,
     },
     {
+      [F.AUTHOR]: '伊藤 翔',
       [F.SKILL_TYPE]: CONFIG.SKILL_TYPES.GEMINI_CHROME,
       [F.SKILL_NAME]: '丁寧なビジネスメール・チャット返信案作成',
       [F.CATEGORY]: 'コミュニケーション',
@@ -960,6 +973,7 @@ function seedSampleData() {
       [A.UPDATED_AT]: now,
     },
     {
+      [F.AUTHOR]: '渡辺 結衣',
       [F.SKILL_TYPE]: CONFIG.SKILL_TYPES.GEMINI_APP,
       [F.SKILL_NAME]: '週報ドラフト自動生成（レビュー待ちサンプル）',
       [F.CATEGORY]: 'ドキュメント作成',
