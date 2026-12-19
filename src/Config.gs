@@ -9,6 +9,7 @@ const CONFIG = {
   // スプレッドシート・フォーム名称
   SPREADSHEET_NAME: 'Gemini公式スキル台帳',
   LEDGER_SHEET_NAME: '公式スキル台帳',
+  LEDGER_ROW_HEIGHT: 44, // 台帳データ行の固定高さ（px）。長文プロンプトでも表の見やすさを維持
   FORM_TITLE: 'Gemini公式スキル化 申請フォーム',
   FORM_DESCRIPTION:
     '作成したGeminiのスキルをプロジェクト公式スキルとして申請するためのフォームです。\n' +
@@ -149,6 +150,50 @@ function getHeaderMap_(sheet) {
     }
   });
   return map;
+}
+
+/**
+ * 公式スキル台帳のデータ行に見やすい固定高さと折り返し設定（CLIP）を適用する。
+ * 長文のプロンプト本文や複数行テキストで行が極端に広がるのを防ぐ。
+ *
+ * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet
+ * @param {number} startRow 開始行（2以上）
+ * @param {number} numRows 対象行数
+ * @param {Object<string, number>} [headerMap]
+ */
+function applyLedgerRowStyle_(sheet, startRow, numRows, headerMap) {
+  if (!sheet || startRow < 2 || numRows < 1) {
+    return;
+  }
+  const totalCols = sheet.getLastColumn();
+  if (totalCols < 1) {
+    return;
+  }
+
+  const rowHeight = Number(CONFIG.LEDGER_ROW_HEIGHT) || 44;
+  const range = sheet.getRange(startRow, 1, numRows, totalCols);
+  range
+    .setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP)
+    .setVerticalAlignment('middle');
+
+  // 長文になりやすい列は上揃えにして先頭行を確認しやすくする
+  const map = headerMap || getHeaderMap_(sheet);
+  const topAlignFields = [
+    CONFIG.FORM_FIELDS.PURPOSE,
+    CONFIG.FORM_FIELDS.PROMPT,
+    CONFIG.FORM_FIELDS.OUTPUT_IMAGE,
+    CONFIG.FORM_FIELDS.NOTES,
+    CONFIG.ADMIN_FIELDS.REVIEW_NOTE,
+  ];
+  topAlignFields.forEach((fieldName) => {
+    if (fieldName in map) {
+      sheet
+        .getRange(startRow, map[fieldName] + 1, numRows, 1)
+        .setVerticalAlignment('top');
+    }
+  });
+
+  sheet.setRowHeightsForced(startRow, numRows, rowHeight);
 }
 
 /**

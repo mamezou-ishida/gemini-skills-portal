@@ -28,6 +28,9 @@ function onFormSubmit(e) {
       sheet.getRange(row, updatedCol + 1).setValue(now);
     }
 
+    // フォーム送信で挿入された行にも固定高さ・CLIPを適用
+    applyLedgerRowStyle_(sheet, row, 1, headerMap);
+
     // 送信された行のデータを取得
     const rowValues = sheet.getRange(row, 1, 1, totalCols).getValues()[0];
     const getVal = (fieldName) => {

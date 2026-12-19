@@ -547,6 +547,12 @@ function configureLedgerSheet_(sheet) {
       sheet.setColumnWidth(headerMap[name] + 1, columnWidths[name]);
     }
   });
+
+  // データ行の固定高さ・切り詰め（CLIP）を設定し、長文プロンプトによる行の肥大化を防止
+  const actualMaxRows = sheet.getMaxRows();
+  if (actualMaxRows >= 2) {
+    applyLedgerRowStyle_(sheet, 2, actualMaxRows - 1, headerMap);
+  }
 }
 
 /**
@@ -812,6 +818,7 @@ function seedSampleData() {
 
   const startRow = sheet.getLastRow() + 1;
   sheet.getRange(startRow, 1, rows.length, totalCols).setValues(rows);
+  applyLedgerRowStyle_(sheet, startRow, rows.length, headerMap);
 
   const msg = `サンプルデータ ${rows.length} 件（公開: 5件 / 承認待ち: 1件）を投入しました。`;
   console.log(msg);
