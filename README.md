@@ -10,6 +10,8 @@ Googleフォーム・Googleスプレッドシート・Googleドライブ（共�
 - **Google Chat 自動通知**（フォーム送信トリガー・Cards V2 形式）
 - **スキル共有ポータルサイト**（GAS Webアプリ・検索/絞り込み・ワンクリック導入）
 
+> **サンプル（デモポータル）**：[Geminiスキル共有ポータル（サンプル）](https://script.google.com/a/macros/mamezou.com/s/AKfycbwg3kzW0-tMGhhwB3jGO9w1TMPlnCYmjqVjvjXuoabJ8VHLsM0PFH_-L8I5zcVEgO_j/exec)
+
 ## 全体フロー
 
 ```mermaid
