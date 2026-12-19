@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "login": "clasp login",
-    "create": "clasp create --type sheets --title \"Gemini公式スキル台帳\" --rootDir src",
+    "create": "clasp create --type sheets --title \"Gemini公式スキル台帳\" --rootDir src && node -e \"const fs=require('fs');if(fs.existsSync('src/.clasp.json'))fs.renameSync('src/.clasp.json','.clasp.json');\"",
     "push": "clasp push",
     "open": "clasp open",
     "deploy": "clasp deploy --description \"Gemini Skills Portal\"",
