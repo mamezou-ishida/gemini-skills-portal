@@ -328,32 +328,42 @@ function createApplicationForm_(ss, folders) {
     .setHelpText('ポータルサイトに表示される作成者の名前を入力してください（質問や相談時の連絡先として利用されます）。')
     .setRequired(true);
 
-  // 2. スキルの種類
+  // 2. 所属チーム・部署
+  form
+    .addTextItem()
+    .setTitle(F.DEPARTMENT)
+    .setHelpText('所属しているチーム名や部署名を入力してください（ポータルサイトの作成者情報に表示されます）。')
+    .setRequired(true);
+
+  // 3. スキルの種類
   form
     .addMultipleChoiceItem()
     .setTitle(F.SKILL_TYPE)
-    .setHelpText('どちらの環境で利用するスキルかを選択してください。')
+    .setHelpText(
+      'どちらの環境で利用するスキルかを選択してください。\n' +
+        'Geminiアプリ用: gemini.google.comで利用 / Gemini in Chrome用: ブラウザのサイドパネルで利用'
+    )
     .setChoiceValues([
       CONFIG.SKILL_TYPES.GEMINI_APP,
       CONFIG.SKILL_TYPES.GEMINI_CHROME,
     ])
     .setRequired(true);
 
-  // 3. スキルの名称
+  // 4. スキルの名称
   form
     .addTextItem()
     .setTitle(F.SKILL_NAME)
     .setHelpText('ポータルサイトに表示される分かりやすい名称を入力してください。')
     .setRequired(true);
 
-  // 4. カテゴリ
+  // 5. カテゴリ
   form
     .addListItem()
     .setTitle(F.CATEGORY)
     .setChoiceValues(CONFIG.CATEGORIES)
     .setRequired(true);
 
-  // 5. 用途・解決したい課題
+  // 6. 用途・解決したい課題
   form
     .addParagraphTextItem()
     .setTitle(F.PURPOSE)
@@ -362,7 +372,7 @@ function createApplicationForm_(ss, folders) {
     )
     .setRequired(true);
 
-  // 6. プロンプト本文
+  // 7. プロンプト本文
   form
     .addParagraphTextItem()
     .setTitle(F.PROMPT)
@@ -371,7 +381,7 @@ function createApplicationForm_(ss, folders) {
     )
     .setRequired(true);
 
-  // 7. スキル共有リンク（Geminiアプリ用）
+  // 8. スキル共有リンク（Geminiアプリ用）
   const shareUrlHelp = folders && folders.reviewPendingUrl
     ? 'Geminiアプリのスキル共有リンク、または「00_レビュー待ち」フォルダに格納したスキルZIPファイルのURLを入力してください（承認後、AI推進チームが公開フォルダへ移動します。Gemini in Chromeの場合は空欄で構いません）。\n' +
       `00_レビュー待ちフォルダ: ${folders.reviewPendingUrl}`
@@ -384,7 +394,7 @@ function createApplicationForm_(ss, folders) {
     .setValidation(urlValidation)
     .setRequired(false);
 
-  // 8. 出力イメージ
+  // 9. 出力イメージ
   form
     .addParagraphTextItem()
     .setTitle(F.OUTPUT_IMAGE)
@@ -393,7 +403,7 @@ function createApplicationForm_(ss, folders) {
     )
     .setRequired(false);
 
-  // 9. 参照資料のURL
+  // 10. 参照資料のURL
   const refUrlHelp = folders && folders.reviewPendingUrl
     ? '関連するドキュメントやガイドラインのURLがあれば入力してください。属人化を防ぐため、参照資料は「00_レビュー待ち」フォルダに格納した上でそのURLを記載することを推奨します（社外秘資料へのリンクにはご注意ください）。\n' +
       `00_レビュー待ちフォルダ: ${folders.reviewPendingUrl}`
@@ -406,12 +416,27 @@ function createApplicationForm_(ss, folders) {
     .setValidation(urlValidation)
     .setRequired(false);
 
-  // 10. 備考
+  // 11. 備考
   form
     .addParagraphTextItem()
     .setTitle(F.NOTES)
     .setHelpText('利用時の注意点や補足事項があれば記入してください。')
     .setRequired(false);
+
+  // 12. 申請前の確認事項（全項目チェック必須）
+  const confirmationItems = CONFIG.CONFIRMATION_ITEMS;
+  const confirmationValidation = FormApp.createCheckboxValidation()
+    .requireSelectExactly(confirmationItems.length)
+    .setHelpText('すべての確認事項にチェックを入れてください。')
+    .build();
+
+  form
+    .addCheckboxItem()
+    .setTitle(F.CONFIRMATION)
+    .setHelpText('申請前にすべての項目を確認し、チェックを入れてください。')
+    .setChoiceValues(confirmationItems)
+    .setValidation(confirmationValidation)
+    .setRequired(true);
 
   // スプレッドシートを回答先に設定
   form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
@@ -536,6 +561,7 @@ function configureLedgerSheet_(sheet) {
   // 列幅の調整
   const columnWidths = {};
   columnWidths[CONFIG.FORM_FIELDS.AUTHOR] = 140;
+  columnWidths[CONFIG.FORM_FIELDS.DEPARTMENT] = 160;
   columnWidths[CONFIG.FORM_FIELDS.SKILL_TYPE] = 150;
   columnWidths[CONFIG.FORM_FIELDS.SKILL_NAME] = 220;
   columnWidths[CONFIG.FORM_FIELDS.CATEGORY] = 140;
@@ -545,6 +571,7 @@ function configureLedgerSheet_(sheet) {
   columnWidths[CONFIG.FORM_FIELDS.OUTPUT_IMAGE] = 260;
   columnWidths[CONFIG.FORM_FIELDS.REFERENCE_URL] = 200;
   columnWidths[CONFIG.FORM_FIELDS.NOTES] = 220;
+  columnWidths[CONFIG.FORM_FIELDS.CONFIRMATION] = 260;
   columnWidths[CONFIG.ADMIN_FIELDS.STATUS] = 120;
   columnWidths[CONFIG.ADMIN_FIELDS.REVIEWER] = 140;
   columnWidths[CONFIG.ADMIN_FIELDS.REVIEW_NOTE] = 240;
@@ -705,6 +732,7 @@ function seedSampleData() {
   const samples = [
     {
       [F.AUTHOR]: '佐藤 健太',
+      [F.DEPARTMENT]: 'DX推進部',
       [F.SKILL_TYPE]: CONFIG.SKILL_TYPES.GEMINI_APP,
       [F.SKILL_NAME]: '会議議事録＆アクション抽出',
       [F.CATEGORY]: '議事録・要約',
@@ -768,6 +796,7 @@ function seedSampleData() {
     },
     {
       [F.AUTHOR]: '鈴木 美咲',
+      [F.DEPARTMENT]: '開発基盤チーム',
       [F.SKILL_TYPE]: CONFIG.SKILL_TYPES.GEMINI_CHROME,
       [F.SKILL_NAME]: '開いている技術記事を3行要約＆社内共有文作成',
       [F.CATEGORY]: '調査・分析',
@@ -816,6 +845,7 @@ function seedSampleData() {
     },
     {
       [F.AUTHOR]: '高橋 誠',
+      [F.DEPARTMENT]: 'プロダクト開発部',
       [F.SKILL_TYPE]: CONFIG.SKILL_TYPES.GEMINI_APP,
       [F.SKILL_NAME]: '要件定義・ユーザーストーリー叩き台作成',
       [F.CATEGORY]: 'ドキュメント作成',
@@ -874,6 +904,7 @@ function seedSampleData() {
     },
     {
       [F.AUTHOR]: '田中 陽子',
+      [F.DEPARTMENT]: 'QA・SREチーム',
       [F.SKILL_TYPE]: CONFIG.SKILL_TYPES.GEMINI_CHROME,
       [F.SKILL_NAME]: 'PR差分レビュー観点チェック',
       [F.CATEGORY]: 'コード・開発',
@@ -926,6 +957,7 @@ function seedSampleData() {
     },
     {
       [F.AUTHOR]: '伊藤 翔',
+      [F.DEPARTMENT]: '営業企画部',
       [F.SKILL_TYPE]: CONFIG.SKILL_TYPES.GEMINI_CHROME,
       [F.SKILL_NAME]: '丁寧なビジネスメール・チャット返信案作成',
       [F.CATEGORY]: 'コミュニケーション',
@@ -974,6 +1006,7 @@ function seedSampleData() {
     },
     {
       [F.AUTHOR]: '渡辺 結衣',
+      [F.DEPARTMENT]: '情報システム部',
       [F.SKILL_TYPE]: CONFIG.SKILL_TYPES.GEMINI_APP,
       [F.SKILL_NAME]: '週報ドラフト自動生成（レビュー待ちサンプル）',
       [F.CATEGORY]: 'ドキュメント作成',
@@ -1027,6 +1060,8 @@ function seedSampleData() {
     },
   ];
 
+  const allConfirmedText = CONFIG.CONFIRMATION_ITEMS.join(', ');
+
   const rows = samples.map((item) => {
     const row = new Array(totalCols).fill('');
     // タイムスタンプ列（通常1列目）
@@ -1036,6 +1071,9 @@ function seedSampleData() {
         row[headerMap[key]] = item[key];
       }
     });
+    if (F.CONFIRMATION in headerMap) {
+      row[headerMap[F.CONFIRMATION]] = allConfirmedText;
+    }
     return row;
   });
 

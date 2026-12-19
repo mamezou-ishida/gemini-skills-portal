@@ -170,6 +170,7 @@
         const haystack = [
           skill.skillName,
           skill.author,
+          skill.department,
           skill.category,
           skill.skillType,
           skill.purpose,
@@ -221,9 +222,10 @@
               '" target="_blank" rel="noopener noreferrer">スキルをインストール ↗</a>'
             : '<button type="button" class="btn btn-chrome btn-sm btn-primary-action js-copy-btn">プロンプトをコピー</button>';
 
-        const authorHtml = skill.author
+        const authorLabel = formatAuthorLabel(skill);
+        const authorHtml = authorLabel
           ? '<p class="card-author"><span aria-hidden="true">👤</span> 作成者: ' +
-            escapeHtml(skill.author) +
+            escapeHtml(authorLabel) +
             '</p>'
           : '';
 
@@ -374,6 +376,7 @@
       const isGeminiApp = skill.skillType === 'Geminiアプリ';
       const badgeClass = isGeminiApp ? 'badge-app' : 'badge-chrome';
 
+      const authorLabel = formatAuthorLabel(skill);
       el.modalBadges.innerHTML =
         '<span class="badge ' +
         badgeClass +
@@ -383,8 +386,8 @@
         '<span class="badge badge-category">' +
         escapeHtml(skill.category) +
         '</span>' +
-        (skill.author
-          ? '<span class="modal-meta-item">作成者: ' + escapeHtml(skill.author) + '</span>'
+        (authorLabel
+          ? '<span class="modal-meta-item">作成者: ' + escapeHtml(authorLabel) + '</span>'
           : '') +
         (skill.updatedAt
           ? '<span class="modal-meta-item">更新日: ' + escapeHtml(skill.updatedAt) + '</span>'
@@ -534,6 +537,13 @@
       toastTimer = setTimeout(function () {
         el.toast.hidden = true;
       }, 2400);
+    }
+
+    function formatAuthorLabel(skill) {
+      if (skill.author && skill.department) {
+        return skill.author + '（' + skill.department + '）';
+      }
+      return skill.author || skill.department || '';
     }
 
     function escapeHtml(str) {

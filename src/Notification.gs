@@ -40,6 +40,7 @@ function onFormSubmit(e) {
 
     const submission = {
       author: getVal(CONFIG.FORM_FIELDS.AUTHOR),
+      department: getVal(CONFIG.FORM_FIELDS.DEPARTMENT),
       skillType: getVal(CONFIG.FORM_FIELDS.SKILL_TYPE),
       skillName: getVal(CONFIG.FORM_FIELDS.SKILL_NAME),
       category: getVal(CONFIG.FORM_FIELDS.CATEGORY),
@@ -110,11 +111,11 @@ function buildChatCardPayload_(submission, sheetUrl) {
                 },
                 {
                   decoratedText: {
-                    topLabel: '作成者（申請者）',
+                    topLabel: '作成者（所属 / 申請者）',
                     text: escapeHtmlForChat_(
                       submission.author
-                        ? `${submission.author}（${submission.applicant}）`
-                        : submission.applicant
+                        ? `${submission.author}${submission.department ? ' / ' + submission.department : ''}（${submission.applicant}）`
+                        : `${submission.department ? submission.department + ' / ' : ''}${submission.applicant}`
                     ),
                   },
                 },
@@ -197,6 +198,7 @@ function sendTestNotification() {
   const payload = buildChatCardPayload_(
     {
       author: '山田 太郎',
+      department: 'DX推進部',
       skillType: CONFIG.SKILL_TYPES.GEMINI_APP,
       skillName: '【テスト通知】議事録要約スキル',
       category: '議事録・要約',

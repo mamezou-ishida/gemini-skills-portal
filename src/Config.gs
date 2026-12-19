@@ -54,6 +54,7 @@ const CONFIG = {
   // フォーム項目名（台帳のヘッダー名と一致させる）
   FORM_FIELDS: {
     AUTHOR: '作成者名',
+    DEPARTMENT: '所属チーム・部署',
     SKILL_TYPE: 'スキルの種類',
     SKILL_NAME: 'スキルの名称',
     CATEGORY: 'カテゴリ',
@@ -63,7 +64,15 @@ const CONFIG = {
     OUTPUT_IMAGE: '出力イメージ',
     REFERENCE_URL: '参照資料のURL',
     NOTES: '備考',
+    CONFIRMATION: '申請前の確認事項',
   },
+
+  // 申請フォーム末尾の必須チェックリスト（全項目にチェックが必要）
+  CONFIRMATION_ITEMS: [
+    'プロンプトに個人情報・顧客情報・認証情報などの機密情報を含めていない',
+    '自分の環境で動作確認済みである',
+    '参照資料は共有ドライブ上にあり、個人のマイドライブに置いていない',
+  ],
 
   // 台帳の管理用列（フォーム回答列の右側に自動追加される）
   ADMIN_FIELDS: {
@@ -185,6 +194,7 @@ function applyLedgerRowStyle_(sheet, startRow, numRows, headerMap) {
     CONFIG.FORM_FIELDS.PROMPT,
     CONFIG.FORM_FIELDS.OUTPUT_IMAGE,
     CONFIG.FORM_FIELDS.NOTES,
+    CONFIG.FORM_FIELDS.CONFIRMATION,
     CONFIG.ADMIN_FIELDS.REVIEW_NOTE,
   ];
   topAlignFields.forEach((fieldName) => {
