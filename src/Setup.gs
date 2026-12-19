@@ -27,6 +27,7 @@ function onOpen() {
  * - Googleドライブ（共有ドライブ推奨）にスキルZIP用・参照資料用フォルダを自動作成
  * - スプレッドシートの取得（スタンドアロン時は自動作成）
  * - 公式スキル化申請フォームの自動作成とスプレッドシート連携（フォルダURLを案内文に自動反映）
+ * - スプレッドシート・申請フォームをルートフォルダ（Geminiスキル共有）配下へ自動移動
  * - 台帳シートの整形（管理列追加・入力規則・条件付き書式）
  * - フォーム送信トリガー（onFormSubmit）の登録
  *
@@ -88,6 +89,27 @@ function setup() {
   // 6. フォーム送信トリガーを登録
   ensureFormSubmitTrigger_(ss);
 
+  // 7. スプレッドシート・申請フォームをルートフォルダへ移動（整理・属人化防止）
+  const moveResults = [
+    {
+      label: 'スプレッドシート（公式スキル台帳）',
+      result: moveFileToFolder_(
+        ss.getId(),
+        folders.rootFolder,
+        'スプレッドシート（公式スキル台帳）'
+      ),
+    },
+    {
+      label: '申請フォーム',
+      result: moveFileToFolder_(
+        form.getId(),
+        folders.rootFolder,
+        '申請フォーム'
+      ),
+    },
+  ];
+  const failedMoves = moveResults.filter((item) => item.result.errorMessage);
+
   const summaryLines = [
     '初期セットアップが完了しました！',
     '',
@@ -103,6 +125,15 @@ function setup() {
     `- 01_スキルZIP（承認済み公開用）: ${folders.skillZipUrl}`,
     `- 02_参照資料（承認済み公開用）: ${folders.referenceUrl}`,
   ];
+
+  if (failedMoves.length > 0) {
+    const failedLabels = failedMoves.map((item) => item.label).join('・');
+    summaryLines.push(
+      '',
+      `※ ${failedLabels} を「${CONFIG.FOLDERS.ROOT}」フォルダへ自動移動できませんでした（共有ドライブの権限・組織ポリシー等）。`,
+      '   必要に応じて手動で同フォルダへ移動してください（移動しても URL やフォーム連携・トリガーは維持されます）。'
+    );
+  }
 
   if (!folders.usedSharedDriveParent) {
     summaryLines.push(
@@ -130,6 +161,7 @@ function setup() {
  * 未設定の場合はマイドライブ直下に作成する。
  *
  * @returns {{
+ *   rootFolder: GoogleAppsScript.Drive.Folder,
  *   rootUrl: string,
  *   reviewPendingUrl: string,
  *   skillZipUrl: string,
@@ -189,6 +221,7 @@ function setupDriveFolders_() {
   console.log(`共有フォルダを準備しました（${locationLabel}）: ${rootFolder.getUrl()}`);
 
   return {
+    rootFolder: rootFolder,
     rootUrl: rootFolder.getUrl(),
     reviewPendingUrl: reviewPendingFolder.getUrl(),
     skillZipUrl: skillZipFolder.getUrl(),
@@ -196,6 +229,40 @@ function setupDriveFolders_() {
     usedSharedDriveParent: usedSharedDriveParent,
     locationLabel: locationLabel,
   };
+}
+
+/**
+ * 指定されたファイルを対象フォルダ直下へ移動する。
+ * すでに同じフォルダ内にある場合は何もしない。
+ * 共有ドライブの権限・組織ポリシー等で移動できない場合は例外を投げず、結果オブジェクトを返す。
+ *
+ * @param {string} fileId
+ * @param {GoogleAppsScript.Drive.Folder} targetFolder
+ * @param {string} label ログ表示用のラベル
+ * @returns {{moved: boolean, alreadyInFolder: boolean, errorMessage: string}}
+ */
+function moveFileToFolder_(fileId, targetFolder, label) {
+  try {
+    const file = DriveApp.getFileById(fileId);
+    const targetId = targetFolder.getId();
+    const parents = file.getParents();
+    while (parents.hasNext()) {
+      if (parents.next().getId() === targetId) {
+        return { moved: false, alreadyInFolder: true, errorMessage: '' };
+      }
+    }
+    file.moveTo(targetFolder);
+    console.log(
+      `${label}を「${targetFolder.getName()}」フォルダへ移動しました: ${file.getUrl()}`
+    );
+    return { moved: true, alreadyInFolder: false, errorMessage: '' };
+  } catch (e) {
+    const msg = e && e.message ? e.message : String(e);
+    console.warn(
+      `${label}を「${targetFolder.getName()}」フォルダへ自動移動できませんでした: ${msg}`
+    );
+    return { moved: false, alreadyInFolder: false, errorMessage: msg };
+  }
 }
 
 /**
