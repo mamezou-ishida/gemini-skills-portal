@@ -114,6 +114,7 @@ Geminiスキル共有/
    npm run push
    npm run open
    ```
+   > 初回の `npm run push` では、`Manifest file has been updated. Do you want to push and overwrite?` と確認が表示されます。リポジトリの `src/appsscript.json`（タイムゾーン・OAuth スコープ・Web アプリ設定）で初期マニフェストを上書きするための正常な確認なので、**`y`（Yes）** を選択してください。
 
 6. **（推奨）共有ドライブの格納先フォルダを設定**
    - 属人化を防ぐため、Googleドライブの**共有ドライブ**（または共有ドライブ内の親フォルダ）の URL もしくは ID を設定します。
